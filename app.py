@@ -3,7 +3,7 @@ from analyzer import analyze_resume
 import os
 
 app = Flask(__name__)
-app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5MB max upload
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5 MB
 
 UPLOAD_FOLDER = 'uploads'
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -23,26 +23,35 @@ def analyze():
     if not job_description:
         return jsonify({'error': 'Please provide a job description.'}), 400
 
-    # Get resume text — from file or text input
+    if len(job_description.split()) < 20:
+        return jsonify({'error': 'Job description is too short — paste the full job posting (at least 20 words).'}), 400
+
     resume_text = ''
 
-    if resume_file and resume_file.filename.endswith('.pdf'):
-        import PyPDF2, io
-        try:
-            reader = PyPDF2.PdfReader(io.BytesIO(resume_file.read()))
-            for page in reader.pages:
-                resume_text += page.extract_text() or ''
-        except Exception:
-            return jsonify({'error': 'Could not read PDF. Try pasting resume text instead.'}), 400
-
+    if resume_file and resume_file.filename:
+        ext = os.path.splitext(resume_file.filename)[1].lower()
+        if ext == '.pdf':
+            import PyPDF2, io
+            try:
+                reader = PyPDF2.PdfReader(io.BytesIO(resume_file.read()))
+                for page in reader.pages:
+                    resume_text += page.extract_text() or ''
+            except Exception:
+                return jsonify({'error': 'Could not read the PDF. Try pasting your resume text instead.'}), 400
+        elif ext == '.txt':
+            try:
+                resume_text = resume_file.read().decode('utf-8', errors='ignore')
+            except Exception:
+                return jsonify({'error': 'Could not read the text file.'}), 400
+        else:
+            return jsonify({'error': 'Only PDF and TXT files are supported.'}), 400
     elif resume_text_input:
         resume_text = resume_text_input
-
     else:
-        return jsonify({'error': 'Please upload a PDF or paste your resume text.'}), 400
+        return jsonify({'error': 'Please upload a PDF/TXT resume or paste your resume text.'}), 400
 
     if len(resume_text.strip()) < 50:
-        return jsonify({'error': 'Resume content is too short to analyze.'}), 400
+        return jsonify({'error': 'Resume content is too short to analyze (minimum 50 characters).'}), 400
 
     result = analyze_resume(resume_text, job_description)
     return jsonify(result)

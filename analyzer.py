@@ -1,7 +1,7 @@
 """
-analyzer.py — Core NLP engine for AI Resume Analyzer
-Uses: scikit-learn (TF-IDF), NLTK (tokenization, stopwords)
-No paid API needed — runs 100% locally.
+analyzer.py - Enhanced NLP engine for AI Resume Analyzer
+Composite scoring: 55% TF-IDF text similarity + 45% skill overlap ratio
+Includes ATS compatibility check and categorized skill detection.
 """
 
 import re
@@ -11,121 +11,186 @@ from nltk.tokenize import word_tokenize
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-# Download NLTK data on first run (nltk.download is a no-op if already present)
 for resource in ['punkt', 'punkt_tab', 'stopwords']:
     nltk.download(resource, quiet=True)
 
 STOP_WORDS = set(stopwords.words('english'))
 
-# Common tech skills to detect
-SKILL_KEYWORDS = [
-    # Programming Languages
-    'python', 'java', 'javascript', 'typescript', 'c++', 'c#', 'php', 'ruby',
-    'swift', 'kotlin', 'go', 'rust', 'scala', 'r', 'matlab',
-    # Web
-    'html', 'css', 'react', 'angular', 'vue', 'node', 'express', 'django',
-    'flask', 'fastapi', 'bootstrap', 'jquery', 'next.js', 'nuxt',
-    # Databases
-    'sql', 'mysql', 'postgresql', 'mongodb', 'sqlite', 'redis', 'oracle',
-    'sql server', 'nosql', 'firebase',
-    # Cloud / DevOps
-    'aws', 'azure', 'gcp', 'docker', 'kubernetes', 'git', 'github', 'ci/cd',
-    'jenkins', 'linux', 'bash', 'terraform',
-    # AI / Data
-    'machine learning', 'deep learning', 'nlp', 'tensorflow', 'pytorch',
-    'scikit-learn', 'pandas', 'numpy', 'data analysis', 'data science',
-    'computer vision', 'neural network', 'ai', 'llm',
-    # Soft skills
-    'communication', 'teamwork', 'leadership', 'problem solving',
-    'project management', 'agile', 'scrum', 'time management',
-]
+SKILL_CATEGORIES = {
+    'Programming Languages': [
+        'python', 'java', 'javascript', 'typescript', 'c++', 'c#', 'php', 'ruby',
+        'swift', 'kotlin', 'go', 'rust', 'scala', 'r', 'matlab', 'perl', 'dart',
+        'solidity', 'groovy', 'lua', 'julia', 'elixir', 'haskell', 'assembly',
+    ],
+    'Web Development': [
+        'html', 'css', 'react', 'angular', 'vue', 'node', 'express', 'django',
+        'flask', 'fastapi', 'bootstrap', 'jquery', 'next.js', 'nuxt', 'svelte',
+        'tailwind', 'graphql', 'webpack', 'vite', 'nestjs', 'spring boot',
+        'laravel', 'rails', 'asp.net', 'wordpress', 'rest api', 'soap',
+    ],
+    'Databases': [
+        'sql', 'mysql', 'postgresql', 'mongodb', 'sqlite', 'redis', 'oracle',
+        'sql server', 'nosql', 'firebase', 'cassandra', 'elasticsearch',
+        'dynamodb', 'mariadb', 'supabase', 'prisma',
+    ],
+    'Cloud & DevOps': [
+        'aws', 'azure', 'gcp', 'docker', 'kubernetes', 'git', 'github', 'ci/cd',
+        'jenkins', 'linux', 'bash', 'terraform', 'ansible', 'helm', 'gitlab',
+        'nginx', 'prometheus', 'grafana', 'cloudformation', 'heroku', 'vercel',
+        'netlify', 'bitbucket',
+    ],
+    'AI & Data Science': [
+        'machine learning', 'deep learning', 'nlp', 'tensorflow', 'pytorch',
+        'scikit-learn', 'pandas', 'numpy', 'data analysis', 'data science',
+        'computer vision', 'neural network', 'ai', 'llm', 'keras', 'xgboost',
+        'lightgbm', 'matplotlib', 'seaborn', 'jupyter', 'spark', 'hadoop',
+        'tableau', 'power bi', 'mlflow', 'hugging face',
+        'statistical analysis', 'feature engineering', 'data visualization',
+    ],
+    'Mobile': [
+        'android', 'ios', 'react native', 'flutter', 'xamarin', 'ionic', 'expo',
+    ],
+    'Tools & Platforms': [
+        'jira', 'confluence', 'slack', 'trello', 'figma', 'postman',
+        'swagger', 'vs code', 'intellij', 'celery', 'rabbitmq', 'kafka',
+        'pytest', 'unittest', 'jest',
+    ],
+    'Soft Skills': [
+        'communication', 'teamwork', 'leadership', 'problem solving',
+        'project management', 'agile', 'scrum', 'time management',
+        'critical thinking', 'collaboration', 'mentoring', 'adaptability',
+    ],
+}
+
+SKILL_KEYWORDS = [skill for skills in SKILL_CATEGORIES.values() for skill in skills]
 
 
 def clean_text(text: str) -> str:
-    """Lowercase, remove special chars, normalize whitespace."""
     text = text.lower()
     text = re.sub(r'[^a-z0-9\s\+\#]', ' ', text)
-    text = re.sub(r'\s+', ' ', text).strip()
-    return text
+    return re.sub(r'\s+', ' ', text).strip()
 
 
 def extract_keywords(text: str) -> set:
-    """Extract meaningful words — removes stopwords and short tokens."""
-    cleaned = clean_text(text)
-    tokens = word_tokenize(cleaned)
-    keywords = {t for t in tokens if t not in STOP_WORDS and len(t) > 2}
-    return keywords
+    tokens = word_tokenize(clean_text(text))
+    return {t for t in tokens if t not in STOP_WORDS and len(t) > 2}
 
 
-def detect_skills(text: str, skill_list: list) -> list:
-    """Find which skills from skill_list appear in text."""
+def detect_skills(text: str, skill_list: list = None) -> list:
+    if skill_list is None:
+        skill_list = SKILL_KEYWORDS
     text_lower = text.lower()
-    found = []
-    for skill in skill_list:
-        pattern = r'\b' + re.escape(skill) + r'\b'
-        if re.search(pattern, text_lower):
-            found.append(skill)
-    return found
+    return [s for s in skill_list if re.search(r'\b' + re.escape(s) + r'\b', text_lower)]
+
+
+def detect_skills_by_category(text: str) -> dict:
+    result = {}
+    for category, skills in SKILL_CATEGORIES.items():
+        found = detect_skills(text, skills)
+        if found:
+            result[category] = found
+    return result
 
 
 def compute_similarity(text1: str, text2: str) -> float:
-    """TF-IDF cosine similarity between two documents (0.0 to 1.0)."""
-    vectorizer = TfidfVectorizer(stop_words='english', ngram_range=(1, 2))
     try:
-        tfidf = vectorizer.fit_transform([clean_text(text1), clean_text(text2)])
-        score = cosine_similarity(tfidf[0:1], tfidf[1:2])[0][0]
-        return float(score)
+        vec = TfidfVectorizer(stop_words='english', ngram_range=(1, 2))
+        tfidf = vec.fit_transform([clean_text(text1), clean_text(text2)])
+        return float(cosine_similarity(tfidf[0:1], tfidf[1:2])[0][0])
     except Exception:
         return 0.0
 
 
+def compute_composite_score(resume_text: str, jd_text: str) -> tuple:
+    """Returns (composite, tfidf_raw, skill_ratio) all in 0.0-1.0 range."""
+    tfidf = compute_similarity(resume_text, jd_text)
+    r_skills = detect_skills(resume_text)
+    j_skills = detect_skills(jd_text)
+    skill_ratio = (
+        len([s for s in r_skills if s in j_skills]) / len(j_skills)
+        if j_skills else tfidf
+    )
+    composite = min(1.0, 0.55 * tfidf + 0.45 * skill_ratio)
+    return composite, tfidf, skill_ratio
+
+
 def get_missing_keywords(resume_text: str, jd_text: str) -> list:
-    """Find important JD keywords not present in resume."""
-    jd_keywords = extract_keywords(jd_text)
-    resume_keywords = extract_keywords(resume_text)
-    missing = jd_keywords - resume_keywords
-    # Filter to meaningful words (length > 3, not purely numeric)
+    missing = extract_keywords(jd_text) - extract_keywords(resume_text)
     missing = [w for w in missing if len(w) > 3 and not w.isdigit()]
-    # Sort by length (longer = more specific / important)
-    missing.sort(key=lambda x: -len(x))
-    return missing[:15]
+    return sorted(missing, key=lambda x: -len(x))[:15]
 
 
-def generate_recommendations(score: float, missing_skills: list,
-                               resume_skills: list, jd_skills: list) -> list:
-    """Generate actionable improvement suggestions based on analysis."""
+def check_ats_compatibility(resume_text: str) -> dict:
+    issues = []
+    score = 100
+    words = len(resume_text.split())
+
+    if words < 200:
+        issues.append(f"Too short ({words} words) — aim for 300-700 words")
+        score -= 25
+    elif words > 900:
+        issues.append(f"Consider trimming ({words} words) — under 800 is ideal")
+        score -= 10
+
+    if not re.search(r'[\w.\-]+@[\w.\-]+\.\w{2,}', resume_text):
+        issues.append("No email address detected — add your contact email")
+        score -= 20
+
+    if not re.search(r'[\+\d][\d\s\-\(\)]{7,}', resume_text):
+        issues.append("No phone number detected — add your phone number")
+        score -= 15
+
+    resume_lower = resume_text.lower()
+    for section in ['experience', 'education', 'skills']:
+        if section not in resume_lower:
+            issues.append(f"Missing '{section.title()}' section header")
+            score -= 10
+
+    if not re.search(r'\b(19|20)\d{2}\b', resume_text):
+        issues.append("No dates found — add employment and graduation years")
+        score -= 10
+
+    return {'ats_score': max(0, score), 'ats_issues': issues, 'word_count': words}
+
+
+def generate_recommendations(score: float, missing_kw: list,
+                              r_skills: list, j_skills: list,
+                              word_count: int) -> list:
     recs = []
 
     if score < 0.30:
-        recs.append("Your resume needs significant alignment with this job. Rewrite your summary to match the role's core requirements.")
+        recs.append("Low match — rewrite your Summary section to mirror the job description's language and key requirements.")
     elif score < 0.55:
-        recs.append("Good foundation — add more role-specific terminology and keywords from the job description.")
+        recs.append("Moderate match — add more role-specific terminology and keywords directly from the job description.")
     else:
-        recs.append("Strong match! Make sure your most relevant experience is listed at the top.")
+        recs.append("Strong match! Lead with your most relevant experience and make sure it is listed at the top.")
 
-    lacking = [s for s in jd_skills if s not in resume_skills]
+    lacking = [s for s in j_skills if s not in r_skills]
     if lacking:
-        top = lacking[:4]
-        recs.append(f"Add these missing skills to your Skills section: {', '.join(top)}.")
+        recs.append(f"Add these missing skills to your Skills section: {', '.join(lacking[:5])}.")
 
-    if missing_skills:
-        recs.append(f"Include these keywords from the JD naturally in your bullet points: {', '.join(missing_skills[:5])}.")
+    if missing_kw:
+        recs.append(f"Naturally include these JD keywords in your experience bullets: {', '.join(missing_kw[:5])}.")
 
     if score < 0.50:
-        recs.append("Use more action verbs: 'Developed', 'Designed', 'Implemented', 'Optimized', 'Led'.")
+        recs.append("Use strong action verbs: 'Developed', 'Designed', 'Implemented', 'Optimized', 'Led', 'Delivered'.")
 
-    recs.append("Quantify achievements — e.g., 'Reduced load time by 40%' is stronger than 'Improved performance'.")
+    recs.append("Quantify achievements — 'Reduced load time by 40%' is far stronger than 'Improved performance'.")
 
-    if len(resume_skills) < 5:
-        recs.append("Your Skills section looks sparse. Add a dedicated 'Technical Skills' section with tools, languages, and frameworks.")
+    if word_count < 250:
+        recs.append("Resume is too brief. Expand your experience with specific projects, tools used, and measurable impact.")
+    elif word_count > 800:
+        recs.append("Resume is long. Focus on the last 3-5 years and cut roles that are not relevant to this position.")
 
-    recs.append("Ensure your resume has clear sections: Summary, Education, Skills, Projects, Experience.")
+    if len(r_skills) < 5:
+        recs.append("Add a dedicated 'Technical Skills' section listing your tools, languages, and frameworks clearly.")
+
+    recs.append("Ideal structure: Summary → Skills → Experience (with dates) → Projects → Education → Certifications.")
 
     return recs[:6]
 
 
 def score_label(score: float) -> dict:
-    """Return label and color class based on score."""
     if score >= 0.75:
         return {'label': 'Excellent Match', 'color': 'green'}
     elif score >= 0.55:
@@ -137,46 +202,42 @@ def score_label(score: float) -> dict:
 
 
 def analyze_resume(resume_text: str, job_description: str) -> dict:
-    """
-    Main analysis function.
-    Returns a dict with score, matched skills, missing skills, keywords, recommendations.
-    """
-    # Similarity score (0 to 100)
-    raw_score = compute_similarity(resume_text, job_description)
-    percentage = round(raw_score * 100, 1)
+    composite, tfidf_raw, skill_raw = compute_composite_score(resume_text, job_description)
 
-    # Skill detection
-    resume_skills = detect_skills(resume_text, SKILL_KEYWORDS)
-    jd_skills = detect_skills(job_description, SKILL_KEYWORDS)
-    matched_skills = [s for s in resume_skills if s in jd_skills]
-    missing_skills_detected = [s for s in jd_skills if s not in resume_skills]
+    r_skills = detect_skills(resume_text)
+    j_skills = detect_skills(job_description)
+    matched = [s for s in r_skills if s in j_skills]
+    missing_detected = [s for s in j_skills if s not in r_skills]
 
-    # Missing keywords (broader — not just from skill list)
-    missing_keywords = get_missing_keywords(resume_text, job_description)
+    missing_kw = get_missing_keywords(resume_text, job_description)
+    ats = check_ats_compatibility(resume_text)
+    recs = generate_recommendations(composite, missing_kw, r_skills, j_skills, ats['word_count'])
 
-    # Recommendations
-    recommendations = generate_recommendations(
-        raw_score, missing_keywords, resume_skills, jd_skills
-    )
-
-    # Section detection
-    sections_found = []
     resume_lower = resume_text.lower()
-    for section in ['education', 'experience', 'skills', 'projects', 'summary', 'objective', 'certifications']:
-        if section in resume_lower:
-            sections_found.append(section.title())
+    sections = [
+        s.title() for s in
+        ['education', 'experience', 'skills', 'projects', 'summary',
+         'objective', 'certifications', 'achievements', 'publications']
+        if s in resume_lower
+    ]
 
-    label_info = score_label(raw_score)
+    label_info = score_label(composite)
 
     return {
-        'score': percentage,
-        'label': label_info['label'],
-        'color': label_info['color'],
-        'matched_skills': matched_skills,
-        'missing_skills': missing_skills_detected[:10],
-        'missing_keywords': missing_keywords[:10],
-        'recommendations': recommendations,
-        'sections_found': sections_found,
-        'resume_skill_count': len(resume_skills),
-        'jd_skill_count': len(jd_skills),
+        'score':              round(composite * 100, 1),
+        'tfidf_score':        round(tfidf_raw * 100, 1),
+        'skill_score':        round(skill_raw * 100, 1),
+        'label':              label_info['label'],
+        'color':              label_info['color'],
+        'matched_skills':     matched,
+        'missing_skills':     missing_detected[:10],
+        'missing_keywords':   missing_kw[:10],
+        'recommendations':    recs,
+        'sections_found':     sections,
+        'resume_skill_count': len(r_skills),
+        'jd_skill_count':     len(j_skills),
+        'ats_score':          ats['ats_score'],
+        'ats_issues':         ats['ats_issues'],
+        'word_count':         ats['word_count'],
+        'skills_by_category': detect_skills_by_category(resume_text),
     }

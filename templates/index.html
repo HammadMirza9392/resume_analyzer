@@ -10,7 +10,7 @@
 </head>
 <body>
 
-  <!-- ── HEADER ───────────────────────────────────────────── -->
+  <!-- HEADER -->
   <header class="site-header">
     <div class="header-inner">
       <div class="logo">
@@ -21,7 +21,7 @@
     </div>
   </header>
 
-  <!-- ── HERO ─────────────────────────────────────────────── -->
+  <!-- HERO -->
   <section class="hero">
     <div class="hero-inner">
       <h1 class="hero-title">
@@ -30,12 +30,19 @@
       </h1>
       <p class="hero-sub">
         Upload your resume, paste a job description — get an instant AI-powered
-        compatibility score, skill gap analysis, and improvement tips.
+        compatibility score, ATS check, skill gap analysis, and improvement tips.
       </p>
+      <div class="hero-features">
+        <span class="feat-badge">✓ Composite AI Score</span>
+        <span class="feat-badge">✓ ATS Compatibility</span>
+        <span class="feat-badge">✓ Skill Gap Analysis</span>
+        <span class="feat-badge">✓ PDF &amp; TXT Support</span>
+        <span class="feat-badge">✓ Downloadable Report</span>
+      </div>
     </div>
   </section>
 
-  <!-- ── MAIN FORM ─────────────────────────────────────────── -->
+  <!-- MAIN FORM -->
   <main class="main-content">
     <div class="form-grid">
 
@@ -48,23 +55,32 @@
 
         <div class="tab-row">
           <button class="tab active" id="tab-paste" onclick="switchTab('paste')">Paste Text</button>
-          <button class="tab" id="tab-upload" onclick="switchTab('upload')">Upload PDF</button>
+          <button class="tab" id="tab-upload" onclick="switchTab('upload')">Upload File</button>
         </div>
 
         <div id="pane-paste" class="tab-pane active">
           <textarea
             id="resume_text"
-            placeholder="Paste your full resume text here...&#10;&#10;Example:&#10;John Doe | Python Developer&#10;Skills: Python, Flask, MySQL, Git&#10;Experience: 2 years Django development..."
+            placeholder="Paste your full resume text here...&#10;&#10;Example:&#10;John Doe | john@email.com | +92-300-1234567&#10;Skills: Python, Flask, MySQL, Git&#10;Experience: 2 years Django development..."
             rows="14"
+            oninput="updateWordCount(this)"
           ></textarea>
+          <div class="word-count-row">
+            <span id="word-count-badge" class="word-count-badge neutral">0 words</span>
+            <span class="word-count-hint">Ideal: 300–700 words</span>
+          </div>
         </div>
 
         <div id="pane-upload" class="tab-pane">
-          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('resume_file').click()">
+          <div class="upload-zone" id="upload-zone"
+               onclick="document.getElementById('resume_file').click()"
+               ondragover="handleDragOver(event)"
+               ondragleave="handleDragLeave(event)"
+               ondrop="handleDrop(event)">
             <div class="upload-icon">⬆</div>
-            <p class="upload-label">Click to choose PDF</p>
-            <p class="upload-hint">Max 5MB · PDF only</p>
-            <input type="file" id="resume_file" accept=".pdf" style="display:none" onchange="handleFileSelect(this)" />
+            <p class="upload-label">Click or drag &amp; drop your file here</p>
+            <p class="upload-hint">PDF or TXT · Max 5 MB</p>
+            <input type="file" id="resume_file" accept=".pdf,.txt" style="display:none" onchange="handleFileSelect(this)" />
           </div>
           <div id="file-name-display" class="file-name-display" style="display:none"></div>
         </div>
@@ -81,6 +97,7 @@
           placeholder="Paste the full job description here...&#10;&#10;Example:&#10;We are looking for a Python Developer with experience in&#10;Flask, REST APIs, MySQL, and Git. Must have strong&#10;problem-solving skills and knowledge of agile methodology..."
           rows="16"
         ></textarea>
+        <div class="jd-hint">Tip: paste the complete job posting for the most accurate score.</div>
       </div>
 
     </div>
@@ -91,90 +108,128 @@
         <span id="btn-text">Analyze Resume</span>
         <span id="btn-spinner" class="spinner" style="display:none">⟳</span>
       </button>
+      <div class="shortcut-hint">or press Ctrl + Enter</div>
     </div>
 
     <!-- ERROR MESSAGE -->
     <div id="error-box" class="error-box" style="display:none"></div>
 
-    <!-- ── RESULTS ───────────────────────────────────────────── -->
+    <!-- RESULTS -->
     <div id="results-section" class="results-section" style="display:none">
 
-      <!-- Score Card -->
       <div class="results-header">
         <h2 class="results-title">Analysis Complete</h2>
-        <p class="results-sub">Here's how your resume performs against this job.</p>
+        <p class="results-sub">Here is how your resume performs against this job posting.</p>
       </div>
 
+      <!-- SCORE ROW -->
       <div class="score-row">
-        <div class="score-card" id="score-card">
+
+        <!-- Gauge -->
+        <div class="score-card">
           <canvas id="scoreGauge" width="180" height="180"></canvas>
           <div class="score-value" id="score-value">0%</div>
           <div class="score-label" id="score-label">Analyzing...</div>
+          <div class="score-sublabel">Match Score</div>
         </div>
 
-        <div class="stats-grid">
-          <div class="stat-box">
-            <div class="stat-num" id="stat-matched">0</div>
-            <div class="stat-label">Skills Matched</div>
+        <!-- Right side: breakdown + stats -->
+        <div class="score-right">
+
+          <!-- Score Breakdown Bars -->
+          <div class="breakdown">
+            <div class="breakdown-title">Score Breakdown</div>
+            <div class="breakdown-row">
+              <span class="breakdown-label">Text Similarity</span>
+              <div class="bar-track"><div class="bar-fill" id="bar-tfidf" style="width:0%"></div></div>
+              <span class="breakdown-val" id="val-tfidf">0%</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="breakdown-label">Skill Match</span>
+              <div class="bar-track"><div class="bar-fill skill" id="bar-skill" style="width:0%"></div></div>
+              <span class="breakdown-val" id="val-skill">0%</span>
+            </div>
           </div>
-          <div class="stat-box">
-            <div class="stat-num" id="stat-missing">0</div>
-            <div class="stat-label">Skills Missing</div>
+
+          <!-- Stats Grid -->
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-num" id="stat-matched">0</div>
+              <div class="stat-label">Skills Matched</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="stat-missing-count">0</div>
+              <div class="stat-label">Skills Missing</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="stat-ats">0</div>
+              <div class="stat-label">ATS Score</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="stat-words">0</div>
+              <div class="stat-label">Word Count</div>
+            </div>
           </div>
-          <div class="stat-box">
-            <div class="stat-num" id="stat-sections">0</div>
-            <div class="stat-label">Sections Found</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" id="stat-recs">0</div>
-            <div class="stat-label">Recommendations</div>
-          </div>
+
         </div>
       </div>
 
-      <!-- Details Grid -->
+      <!-- DETAILS GRID -->
       <div class="details-grid">
-
         <div class="detail-card green">
           <h3>✅ Matched Skills</h3>
           <div id="matched-skills-list" class="tag-list"></div>
         </div>
-
         <div class="detail-card red">
           <h3>❌ Missing Skills</h3>
           <div id="missing-skills-list" class="tag-list"></div>
         </div>
-
         <div class="detail-card blue">
           <h3>🔑 Missing Keywords</h3>
           <div id="missing-keywords-list" class="tag-list"></div>
         </div>
-
-        <div class="detail-card yellow">
+        <div class="detail-card gray">
           <h3>📋 Sections Detected</h3>
           <div id="sections-list" class="tag-list"></div>
         </div>
-
       </div>
 
-      <!-- Recommendations -->
+      <!-- ATS COMPATIBILITY CARD -->
+      <div class="ats-card" id="ats-card">
+        <div class="ats-header">
+          <div>
+            <h3>🤖 ATS Compatibility</h3>
+            <p class="ats-sub">How well your resume passes Applicant Tracking Systems</p>
+          </div>
+          <div class="ats-score-badge" id="ats-score-badge">0 / 100</div>
+        </div>
+        <div class="ats-bar-track">
+          <div class="ats-bar-fill" id="ats-bar-fill" style="width:0%"></div>
+        </div>
+        <div id="ats-issues-list" class="ats-issues-list"></div>
+      </div>
+
+      <!-- RECOMMENDATIONS -->
       <div class="recs-card">
         <h3>💡 Improvement Recommendations</h3>
         <ul id="recs-list" class="recs-list"></ul>
       </div>
 
-      <!-- Re-analyze -->
-      <div class="btn-row">
+      <!-- ACTIONS -->
+      <div class="actions-row">
+        <button class="download-btn" id="download-btn" onclick="downloadReport()">
+          ↓ Download Report
+        </button>
         <button class="reanalyze-btn" onclick="resetForm()">← Analyze Another Resume</button>
       </div>
 
     </div>
   </main>
 
-  <!-- ── FOOTER ────────────────────────────────────────────── -->
+  <!-- FOOTER -->
   <footer class="site-footer">
     <p>AI Resume Analyzer · Semester 4 Mini Project · Department of Computer Science · GGC Jhang</p>
-    <p class="footer-sub">Built with Python · Flask · NLTK · Scikit-learn</p>
+    <p class="footer-sub">Built with Python · Flask · NLTK · Scikit-learn · TF-IDF · Cosine Similarity</p>
   </footer>
 
   <script src="/static/js/main.js"></script>
