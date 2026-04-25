@@ -1,0 +1,38 @@
+Job Title: Data Scientist
+
+Company: Analytics Vision, Karachi
+
+About the Role:
+We are seeking a talented Data Scientist to join our AI and machine learning team.
+You will work on building, training, and deploying machine learning and deep learning models
+to solve real-world business problems. You will work closely with data engineers and
+product teams.
+
+Key Responsibilities:
+- Design and build machine learning and deep learning models using scikit-learn, TensorFlow, and PyTorch.
+- Perform data analysis, statistical analysis, and feature engineering on large structured and
+  unstructured datasets using pandas and numpy.
+- Develop NLP pipelines using NLTK, spaCy, and Hugging Face Transformers.
+- Build computer vision and neural network solutions for classification and detection tasks.
+- Visualize data insights using Matplotlib, Seaborn, and Plotly.
+- Deploy machine learning models as REST APIs using Flask and Docker.
+- Track ML experiments and model versions with MLflow.
+- Work with AWS SageMaker for cloud-based model training and deployment.
+- Write clean, reproducible code in Python using Jupyter notebooks and Git.
+
+Required Skills:
+- Python, R, SQL
+- scikit-learn, TensorFlow, PyTorch, Keras, XGBoost, LightGBM
+- pandas, numpy, Matplotlib, Seaborn, Plotly
+- NLP: NLTK, spaCy, Hugging Face Transformers, LLM fine-tuning
+- Computer vision, deep learning, neural networks
+- Data analysis, feature engineering, statistical analysis
+- PostgreSQL, MySQL, MongoDB
+- Jupyter, Git, Docker, Flask, MLflow
+- AWS SageMaker
+
+Education:
+- Master's degree in Data Science, Statistics, Computer Science, or related field
+
+Experience:
+- 3-5 years in data science, machine learning, or AI roles

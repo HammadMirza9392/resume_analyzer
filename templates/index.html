@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+  <!-- ── HEADER ───────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">◈</span>
+        <span class="logo-text">ResumeAI</span>
+      </div>
+      <div class="header-badge">Semester 4 Project · CS Dept · GGC Jhang</div>
+    </div>
+  </header>
+
+  <!-- ── HERO ─────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-inner">
+      <h1 class="hero-title">
+        Analyze Your Resume<br/>
+        <span class="accent">Against Any Job</span>
+      </h1>
+      <p class="hero-sub">
+        Upload your resume, paste a job description — get an instant AI-powered
+        compatibility score, skill gap analysis, and improvement tips.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── MAIN FORM ─────────────────────────────────────────── -->
+  <main class="main-content">
+    <div class="form-grid">
+
+      <!-- LEFT: Resume Input -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">📄</span>
+          <h2>Your Resume</h2>
+        </div>
+
+        <div class="tab-row">
+          <button class="tab active" id="tab-paste" onclick="switchTab('paste')">Paste Text</button>
+          <button class="tab" id="tab-upload" onclick="switchTab('upload')">Upload PDF</button>
+        </div>
+
+        <div id="pane-paste" class="tab-pane active">
+          <textarea
+            id="resume_text"
+            placeholder="Paste your full resume text here...&#10;&#10;Example:&#10;John Doe | Python Developer&#10;Skills: Python, Flask, MySQL, Git&#10;Experience: 2 years Django development..."
+            rows="14"
+          ></textarea>
+        </div>
+
+        <div id="pane-upload" class="tab-pane">
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('resume_file').click()">
+            <div class="upload-icon">⬆</div>
+            <p class="upload-label">Click to choose PDF</p>
+            <p class="upload-hint">Max 5MB · PDF only</p>
+            <input type="file" id="resume_file" accept=".pdf" style="display:none" onchange="handleFileSelect(this)" />
+          </div>
+          <div id="file-name-display" class="file-name-display" style="display:none"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Job Description -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">💼</span>
+          <h2>Job Description</h2>
+        </div>
+        <textarea
+          id="job_description"
+          placeholder="Paste the full job description here...&#10;&#10;Example:&#10;We are looking for a Python Developer with experience in&#10;Flask, REST APIs, MySQL, and Git. Must have strong&#10;problem-solving skills and knowledge of agile methodology..."
+          rows="16"
+        ></textarea>
+      </div>
+
+    </div>
+
+    <!-- ANALYZE BUTTON -->
+    <div class="btn-row">
+      <button class="analyze-btn" id="analyze-btn" onclick="runAnalysis()">
+        <span id="btn-text">Analyze Resume</span>
+        <span id="btn-spinner" class="spinner" style="display:none">⟳</span>
+      </button>
+    </div>
+
+    <!-- ERROR MESSAGE -->
+    <div id="error-box" class="error-box" style="display:none"></div>
+
+    <!-- ── RESULTS ───────────────────────────────────────────── -->
+    <div id="results-section" class="results-section" style="display:none">
+
+      <!-- Score Card -->
+      <div class="results-header">
+        <h2 class="results-title">Analysis Complete</h2>
+        <p class="results-sub">Here's how your resume performs against this job.</p>
+      </div>
+
+      <div class="score-row">
+        <div class="score-card" id="score-card">
+          <canvas id="scoreGauge" width="180" height="180"></canvas>
+          <div class="score-value" id="score-value">0%</div>
+          <div class="score-label" id="score-label">Analyzing...</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-num" id="stat-matched">0</div>
+            <div class="stat-label">Skills Matched</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="stat-missing">0</div>
+            <div class="stat-label">Skills Missing</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="stat-sections">0</div>
+            <div class="stat-label">Sections Found</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="stat-recs">0</div>
+            <div class="stat-label">Recommendations</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Details Grid -->
+      <div class="details-grid">
+
+        <div class="detail-card green">
+          <h3>✅ Matched Skills</h3>
+          <div id="matched-skills-list" class="tag-list"></div>
+        </div>
+
+        <div class="detail-card red">
+          <h3>❌ Missing Skills</h3>
+          <div id="missing-skills-list" class="tag-list"></div>
+        </div>
+
+        <div class="detail-card blue">
+          <h3>🔑 Missing Keywords</h3>
+          <div id="missing-keywords-list" class="tag-list"></div>
+        </div>
+
+        <div class="detail-card yellow">
+          <h3>📋 Sections Detected</h3>
+          <div id="sections-list" class="tag-list"></div>
+        </div>
+
+      </div>
+
+      <!-- Recommendations -->
+      <div class="recs-card">
+        <h3>💡 Improvement Recommendations</h3>
+        <ul id="recs-list" class="recs-list"></ul>
+      </div>
+
+      <!-- Re-analyze -->
+      <div class="btn-row">
+        <button class="reanalyze-btn" onclick="resetForm()">← Analyze Another Resume</button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ── FOOTER ────────────────────────────────────────────── -->
+  <footer class="site-footer">
+    <p>AI Resume Analyzer · Semester 4 Mini Project · Department of Computer Science · GGC Jhang</p>
+    <p class="footer-sub">Built with Python · Flask · NLTK · Scikit-learn</p>
+  </footer>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>

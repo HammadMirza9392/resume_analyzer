@@ -1,0 +1,41 @@
+Job Title: Python Backend Developer
+
+Company: NextGen Software House, Lahore
+
+About the Role:
+We are looking for a skilled Python Backend Developer to join our growing engineering team.
+You will design, build, and maintain high-performance REST APIs and backend services using
+Flask and Django. You will work in an agile scrum environment and contribute to our CI/CD
+pipeline.
+
+Key Responsibilities:
+- Develop and maintain scalable REST APIs using Flask and Django REST Framework.
+- Write clean, testable Python code with pytest and follow TDD practices.
+- Design and optimize PostgreSQL and MySQL database schemas and queries.
+- Containerize applications using Docker and manage CI/CD pipelines with Jenkins and GitHub Actions.
+- Integrate Redis caching for performance optimization.
+- Deploy and manage applications on AWS EC2 and Linux servers.
+- Participate in agile scrum ceremonies (sprint planning, standups, retrospectives).
+- Build and maintain microservices architecture.
+- Use Git and GitHub for version control and code reviews.
+
+Required Skills:
+- Python (3+ years), Flask, Django, FastAPI
+- PostgreSQL, MySQL, Redis
+- Docker, Git, GitHub, Linux, AWS
+- REST APIs, JSON, microservices
+- pytest, unittest, TDD
+- CI/CD pipelines: Jenkins, GitHub Actions
+- Agile, scrum methodology
+- Celery for asynchronous task queues
+
+Nice to Have:
+- Experience with Bash scripting
+- Knowledge of SQLite for local development
+- Familiarity with Django REST Framework and JWT authentication
+
+Education:
+- Bachelor's degree in Computer Science or related field
+
+Experience:
+- 2-4 years of professional Python backend development

@@ -1,0 +1,43 @@
+Job Title: Full-Stack JavaScript Developer
+
+Company: PixelForge Technologies, Karachi
+
+About the Role:
+We are hiring a Full-Stack JavaScript Developer to build and maintain modern web applications.
+You will work across the entire stack  -  from React-based frontends to Node.js backends  - 
+and deploy scalable applications on cloud infrastructure.
+
+Key Responsibilities:
+- Build responsive, performant frontend applications using React, Next.js, and TypeScript.
+- Develop RESTful and GraphQL APIs using Node.js, Express, and NestJS.
+- Design and manage databases: MongoDB, PostgreSQL, and Redis.
+- Write clean, testable JavaScript and TypeScript code with Jest and React Testing Library.
+- Implement state management using Redux, Zustand, or Context API.
+- Integrate third-party APIs and payment gateways (Stripe, PayPal).
+- Containerize applications with Docker and deploy using CI/CD pipelines on AWS.
+- Optimize frontend performance: code splitting, lazy loading, and bundle optimization.
+- Collaborate with designers to implement pixel-perfect UI from Figma designs.
+- Use Git and GitHub for version control and code reviews.
+
+Required Skills:
+- JavaScript (ES6+), TypeScript
+- React, Next.js, Vue.js
+- Node.js, Express, NestJS
+- MongoDB, PostgreSQL, Redis
+- GraphQL, REST APIs
+- HTML5, CSS3, Tailwind CSS
+- Jest, React Testing Library
+- Docker, AWS, CI/CD
+- Git, GitHub
+- Redux, state management
+
+Education:
+- Bachelor's degree in Computer Science, Software Engineering, or related field
+
+Experience:
+- 3+ years full-stack JavaScript/TypeScript development
+
+Nice to Have:
+- Experience with WebSockets or real-time applications
+- Knowledge of microservices and serverless architecture
+- Familiarity with React Native for mobile development

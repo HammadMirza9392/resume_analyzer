@@ -1,0 +1,41 @@
+Job Title: DevOps / Cloud Engineer
+
+Company: CloudStack Technologies, Islamabad
+
+About the Role:
+We are looking for an experienced DevOps Engineer to manage and scale our cloud infrastructure.
+You will automate deployments, maintain CI/CD pipelines, and ensure the reliability and security
+of our Kubernetes clusters and AWS environments.
+
+Key Responsibilities:
+- Design, implement, and maintain CI/CD pipelines using Jenkins, GitHub Actions, and GitLab CI.
+- Manage Kubernetes clusters (EKS, GKE) and containerize applications with Docker.
+- Provision and manage cloud infrastructure on AWS using Terraform and CloudFormation.
+- Write automation scripts in Python, Bash, and PowerShell for infrastructure management.
+- Monitor system health using Prometheus, Grafana, and ELK Stack.
+- Configure and manage Linux servers (Ubuntu, CentOS) and networking components.
+- Implement infrastructure security best practices and IAM policies on AWS and Azure.
+- Manage container orchestration with Kubernetes, Helm charts, and service meshes.
+- Collaborate with development teams to improve deployment processes and system reliability.
+
+Required Skills:
+- AWS, Azure, GCP cloud platforms
+- Docker, Kubernetes, Helm
+- Terraform, CloudFormation, Ansible
+- Jenkins, GitHub Actions, GitLab CI  -  CI/CD pipelines
+- Linux (Ubuntu, CentOS), Bash scripting
+- Python scripting for automation
+- Prometheus, Grafana, ELK Stack monitoring
+- Networking: VPC, subnets, load balancers, DNS
+- Git, version control
+
+Education:
+- Bachelor's degree in Computer Science, IT, or related field
+
+Experience:
+- 3+ years in DevOps, SRE, or cloud engineering roles
+
+Certifications Preferred:
+- AWS Solutions Architect
+- Certified Kubernetes Administrator (CKA)
+- HashiCorp Terraform Associate
