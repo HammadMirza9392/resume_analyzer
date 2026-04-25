@@ -1,7 +1,7 @@
 """
 analyzer.py - Enhanced NLP engine for AI Resume Analyzer
 Composite scoring: 55% TF-IDF text similarity + 45% skill overlap ratio
-Includes ATS compatibility check and categorized skill detection.
+Integrates extractor.py for deep resume quality analysis.
 """
 
 import re
@@ -10,6 +10,7 @@ from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from extractor import parse_resume
 
 for resource in ['punkt', 'punkt_tab', 'stopwords']:
     nltk.download(resource, quiet=True)
@@ -65,6 +66,8 @@ SKILL_CATEGORIES = {
 SKILL_KEYWORDS = [skill for skills in SKILL_CATEGORIES.values() for skill in skills]
 
 
+# ── Text Processing ───────────────────────────────────────────────────────────
+
 def clean_text(text: str) -> str:
     text = text.lower()
     text = re.sub(r'[^a-z0-9\s\+\#]', ' ', text)
@@ -92,6 +95,8 @@ def detect_skills_by_category(text: str) -> dict:
     return result
 
 
+# ── Scoring ───────────────────────────────────────────────────────────────────
+
 def compute_similarity(text1: str, text2: str) -> float:
     try:
         vec = TfidfVectorizer(stop_words='english', ngram_range=(1, 2))
@@ -102,7 +107,6 @@ def compute_similarity(text1: str, text2: str) -> float:
 
 
 def compute_composite_score(resume_text: str, jd_text: str) -> tuple:
-    """Returns (composite, tfidf_raw, skill_ratio) all in 0.0-1.0 range."""
     tfidf = compute_similarity(resume_text, jd_text)
     r_skills = detect_skills(resume_text)
     j_skills = detect_skills(jd_text)
@@ -120,10 +124,12 @@ def get_missing_keywords(resume_text: str, jd_text: str) -> list:
     return sorted(missing, key=lambda x: -len(x))[:15]
 
 
+# ── ATS Check ─────────────────────────────────────────────────────────────────
+
 def check_ats_compatibility(resume_text: str) -> dict:
     issues = []
-    score = 100
-    words = len(resume_text.split())
+    score  = 100
+    words  = len(resume_text.split())
 
     if words < 200:
         issues.append(f"Too short ({words} words) — aim for 300-700 words")
@@ -133,17 +139,17 @@ def check_ats_compatibility(resume_text: str) -> dict:
         score -= 10
 
     if not re.search(r'[\w.\-]+@[\w.\-]+\.\w{2,}', resume_text):
-        issues.append("No email address detected — add your contact email")
+        issues.append("No email address detected — add it to the header")
         score -= 20
 
     if not re.search(r'[\+\d][\d\s\-\(\)]{7,}', resume_text):
-        issues.append("No phone number detected — add your phone number")
+        issues.append("No phone number detected — add it to the contact section")
         score -= 15
 
     resume_lower = resume_text.lower()
     for section in ['experience', 'education', 'skills']:
         if section not in resume_lower:
-            issues.append(f"Missing '{section.title()}' section header")
+            issues.append(f"Missing '{section.title()}' section header — ATS needs clear labels")
             score -= 10
 
     if not re.search(r'\b(19|20)\d{2}\b', resume_text):
@@ -153,39 +159,41 @@ def check_ats_compatibility(resume_text: str) -> dict:
     return {'ats_score': max(0, score), 'ats_issues': issues, 'word_count': words}
 
 
+# ── Recommendations ───────────────────────────────────────────────────────────
+
 def generate_recommendations(score: float, missing_kw: list,
                               r_skills: list, j_skills: list,
                               word_count: int) -> list:
     recs = []
 
     if score < 0.30:
-        recs.append("Low match — rewrite your Summary section to mirror the job description's language and key requirements.")
+        recs.append("Low match — rewrite your Professional Summary to mirror the job description's language and key requirements directly.")
     elif score < 0.55:
-        recs.append("Moderate match — add more role-specific terminology and keywords directly from the job description.")
+        recs.append("Moderate match — add more role-specific terminology and keywords directly from the job description throughout your resume.")
     else:
-        recs.append("Strong match! Lead with your most relevant experience and make sure it is listed at the top.")
+        recs.append("Strong match! Lead with your most relevant experience and ensure it is prominently placed at the top.")
 
     lacking = [s for s in j_skills if s not in r_skills]
     if lacking:
-        recs.append(f"Add these missing skills to your Skills section: {', '.join(lacking[:5])}.")
+        recs.append(f"Add these {len(lacking)} missing skills to your Skills section: {', '.join(lacking[:6])}.")
 
     if missing_kw:
-        recs.append(f"Naturally include these JD keywords in your experience bullets: {', '.join(missing_kw[:5])}.")
+        recs.append(f"Weave these keywords from the JD naturally into your bullets and summary: {', '.join(missing_kw[:5])}.")
 
     if score < 0.50:
-        recs.append("Use strong action verbs: 'Developed', 'Designed', 'Implemented', 'Optimized', 'Led', 'Delivered'.")
+        recs.append("Use strong action verbs on every bullet: 'Developed', 'Designed', 'Implemented', 'Optimized', 'Led', 'Delivered', 'Automated'.")
 
-    recs.append("Quantify achievements — 'Reduced load time by 40%' is far stronger than 'Improved performance'.")
+    recs.append("Quantify your impact — '40% faster load time', '50k+ users served', 'team of 5 developers' is far more convincing than vague descriptions.")
 
     if word_count < 250:
-        recs.append("Resume is too brief. Expand your experience with specific projects, tools used, and measurable impact.")
+        recs.append("Resume is too brief. Expand your Experience section with bullet points for each role: what you built, what tech you used, and what the result was.")
     elif word_count > 800:
-        recs.append("Resume is long. Focus on the last 3-5 years and cut roles that are not relevant to this position.")
+        recs.append("Resume is too long. Focus on the last 3-5 years; cut roles older than 7 years and irrelevant positions.")
 
     if len(r_skills) < 5:
-        recs.append("Add a dedicated 'Technical Skills' section listing your tools, languages, and frameworks clearly.")
+        recs.append("Add a dedicated 'Technical Skills' section with 10-15 tools, languages, and frameworks clearly listed.")
 
-    recs.append("Ideal structure: Summary → Skills → Experience (with dates) → Projects → Education → Certifications.")
+    recs.append("Ideal structure: Summary → Technical Skills → Work Experience (most recent first) → Projects → Education → Certifications.")
 
     return recs[:6]
 
@@ -201,20 +209,30 @@ def score_label(score: float) -> dict:
         return {'label': 'Low Match', 'color': 'red'}
 
 
+# ── Master Analyze Function ───────────────────────────────────────────────────
+
 def analyze_resume(resume_text: str, job_description: str) -> dict:
     composite, tfidf_raw, skill_raw = compute_composite_score(resume_text, job_description)
 
     r_skills = detect_skills(resume_text)
     j_skills = detect_skills(job_description)
-    matched = [s for s in r_skills if s in j_skills]
-    missing_detected = [s for s in j_skills if s not in r_skills]
+    matched  = [s for s in r_skills if s in j_skills]
+    missing_skills = [s for s in j_skills if s not in r_skills]
 
     missing_kw = get_missing_keywords(resume_text, job_description)
-    ats = check_ats_compatibility(resume_text)
+    ats  = check_ats_compatibility(resume_text)
     recs = generate_recommendations(composite, missing_kw, r_skills, j_skills, ats['word_count'])
 
+    # Deep resume quality analysis via extractor
+    parsed = parse_resume(
+        resume_text,
+        missing_skills=missing_skills,
+        missing_keywords=missing_kw,
+        jd_text=job_description,
+    )
+
     resume_lower = resume_text.lower()
-    sections = [
+    sections_found = [
         s.title() for s in
         ['education', 'experience', 'skills', 'projects', 'summary',
          'objective', 'certifications', 'achievements', 'publications']
@@ -224,20 +242,38 @@ def analyze_resume(resume_text: str, job_description: str) -> dict:
     label_info = score_label(composite)
 
     return {
-        'score':              round(composite * 100, 1),
-        'tfidf_score':        round(tfidf_raw * 100, 1),
-        'skill_score':        round(skill_raw * 100, 1),
-        'label':              label_info['label'],
-        'color':              label_info['color'],
+        # Scores
+        'score':        round(composite * 100, 1),
+        'tfidf_score':  round(tfidf_raw * 100, 1),
+        'skill_score':  round(skill_raw * 100, 1),
+        'label':        label_info['label'],
+        'color':        label_info['color'],
+
+        # Skills
         'matched_skills':     matched,
-        'missing_skills':     missing_detected[:10],
+        'missing_skills':     missing_skills[:10],
         'missing_keywords':   missing_kw[:10],
-        'recommendations':    recs,
-        'sections_found':     sections,
+
+        # General stats
+        'sections_found':     sections_found,
         'resume_skill_count': len(r_skills),
         'jd_skill_count':     len(j_skills),
-        'ats_score':          ats['ats_score'],
-        'ats_issues':         ats['ats_issues'],
-        'word_count':         ats['word_count'],
-        'skills_by_category': detect_skills_by_category(resume_text),
+
+        # ATS
+        'ats_score':  ats['ats_score'],
+        'ats_issues': ats['ats_issues'],
+        'word_count': ats['word_count'],
+
+        # Recommendations
+        'recommendations': recs,
+
+        # Deep quality analysis (from extractor)
+        'quality_score':  parsed['quality_score'],
+        'quality_issues': parsed['quality_issues'],
+        'contact':        parsed['contact'],
+        'education_level': parsed['education_level'],
+        'experience':     parsed['experience'],
+        'quantification': parsed['quantification'],
+        'action_verbs':   parsed['action_verbs'],
+        'exact_fixes':    parsed['exact_fixes'],
     }

@@ -29,13 +29,14 @@
         <span class="accent">Against Any Job</span>
       </h1>
       <p class="hero-sub">
-        Upload your resume, paste a job description — get an instant AI-powered
-        compatibility score, ATS check, skill gap analysis, and improvement tips.
+        Upload your resume and paste a job description to get a full AI-powered report:
+        match score, ATS check, skill gaps, resume quality, and exact step-by-step fixes.
       </p>
       <div class="hero-features">
         <span class="feat-badge">✓ Composite AI Score</span>
         <span class="feat-badge">✓ ATS Compatibility</span>
-        <span class="feat-badge">✓ Skill Gap Analysis</span>
+        <span class="feat-badge">✓ Resume Quality Check</span>
+        <span class="feat-badge">✓ Exact Fixes</span>
         <span class="feat-badge">✓ PDF &amp; TXT Support</span>
         <span class="feat-badge">✓ Downloadable Report</span>
       </div>
@@ -46,25 +47,21 @@
   <main class="main-content">
     <div class="form-grid">
 
-      <!-- LEFT: Resume Input -->
+      <!-- LEFT: Resume -->
       <div class="card">
         <div class="card-header">
           <span class="card-icon">📄</span>
           <h2>Your Resume</h2>
         </div>
-
         <div class="tab-row">
           <button class="tab active" id="tab-paste" onclick="switchTab('paste')">Paste Text</button>
           <button class="tab" id="tab-upload" onclick="switchTab('upload')">Upload File</button>
         </div>
 
         <div id="pane-paste" class="tab-pane active">
-          <textarea
-            id="resume_text"
-            placeholder="Paste your full resume text here...&#10;&#10;Example:&#10;John Doe | john@email.com | +92-300-1234567&#10;Skills: Python, Flask, MySQL, Git&#10;Experience: 2 years Django development..."
-            rows="14"
-            oninput="updateWordCount(this)"
-          ></textarea>
+          <textarea id="resume_text"
+            placeholder="Paste your full resume text here...&#10;&#10;Include: contact info, summary, skills, experience, education, projects."
+            rows="14" oninput="updateWordCount(this)"></textarea>
           <div class="word-count-row">
             <span id="word-count-badge" class="word-count-badge neutral">0 words</span>
             <span class="word-count-hint">Ideal: 300–700 words</span>
@@ -92,14 +89,11 @@
           <span class="card-icon">💼</span>
           <h2>Job Description</h2>
         </div>
-        <textarea
-          id="job_description"
-          placeholder="Paste the full job description here...&#10;&#10;Example:&#10;We are looking for a Python Developer with experience in&#10;Flask, REST APIs, MySQL, and Git. Must have strong&#10;problem-solving skills and knowledge of agile methodology..."
-          rows="16"
-        ></textarea>
-        <div class="jd-hint">Tip: paste the complete job posting for the most accurate score.</div>
+        <textarea id="job_description"
+          placeholder="Paste the complete job description here...&#10;&#10;Include: responsibilities, required skills, qualifications, and tools."
+          rows="16"></textarea>
+        <div class="jd-hint">Tip: paste the full job posting including skills and requirements for the most accurate score.</div>
       </div>
-
     </div>
 
     <!-- ANALYZE BUTTON -->
@@ -111,32 +105,26 @@
       <div class="shortcut-hint">or press Ctrl + Enter</div>
     </div>
 
-    <!-- ERROR MESSAGE -->
+    <!-- ERROR -->
     <div id="error-box" class="error-box" style="display:none"></div>
 
-    <!-- RESULTS -->
+    <!-- ══════════════ RESULTS ══════════════ -->
     <div id="results-section" class="results-section" style="display:none">
 
       <div class="results-header">
         <h2 class="results-title">Analysis Complete</h2>
-        <p class="results-sub">Here is how your resume performs against this job posting.</p>
+        <p class="results-sub">Full breakdown of how your resume performs against this job posting.</p>
       </div>
 
       <!-- SCORE ROW -->
       <div class="score-row">
-
-        <!-- Gauge -->
         <div class="score-card">
           <canvas id="scoreGauge" width="180" height="180"></canvas>
           <div class="score-value" id="score-value">0%</div>
           <div class="score-label" id="score-label">Analyzing...</div>
           <div class="score-sublabel">Match Score</div>
         </div>
-
-        <!-- Right side: breakdown + stats -->
         <div class="score-right">
-
-          <!-- Score Breakdown Bars -->
           <div class="breakdown">
             <div class="breakdown-title">Score Breakdown</div>
             <div class="breakdown-row">
@@ -150,8 +138,6 @@
               <span class="breakdown-val" id="val-skill">0%</span>
             </div>
           </div>
-
-          <!-- Stats Grid -->
           <div class="stats-grid">
             <div class="stat-box">
               <div class="stat-num" id="stat-matched">0</div>
@@ -170,11 +156,44 @@
               <div class="stat-label">Word Count</div>
             </div>
           </div>
-
         </div>
       </div>
 
-      <!-- DETAILS GRID -->
+      <!-- RESUME QUALITY ROW -->
+      <div class="quality-row">
+
+        <!-- Quality Score Card -->
+        <div class="quality-card">
+          <div class="quality-header">
+            <h3>📊 Resume Quality</h3>
+            <div class="quality-score-badge" id="quality-score-badge">0 / 100</div>
+          </div>
+          <div class="ats-bar-track">
+            <div class="quality-bar-fill" id="quality-bar-fill" style="width:0%"></div>
+          </div>
+          <div id="quality-issues-list" class="quality-issues-list"></div>
+        </div>
+
+        <!-- Writing Quality Card -->
+        <div class="writing-card">
+          <h3>✍️ Writing Quality</h3>
+          <div class="writing-checks" id="writing-checks">
+            <!-- filled by JS -->
+          </div>
+        </div>
+
+        <!-- Contact Card -->
+        <div class="contact-card">
+          <h3>📬 Contact Info</h3>
+          <div class="contact-checks" id="contact-checks">
+            <!-- filled by JS -->
+          </div>
+          <div class="contact-detail" id="contact-detail"></div>
+        </div>
+
+      </div>
+
+      <!-- SKILLS GRID -->
       <div class="details-grid">
         <div class="detail-card green">
           <h3>✅ Matched Skills</h3>
@@ -194,7 +213,19 @@
         </div>
       </div>
 
-      <!-- ATS COMPATIBILITY CARD -->
+      <!-- EXACT CHANGES NEEDED -->
+      <div class="fixes-card" id="fixes-card">
+        <div class="fixes-header">
+          <div>
+            <h3>🛠️ Exact Changes Needed</h3>
+            <p class="fixes-sub">Specific, actionable instructions — fix these to improve your score</p>
+          </div>
+          <div id="fixes-count-badge" class="fixes-count-badge">0 fixes</div>
+        </div>
+        <div id="fixes-list" class="fixes-list"></div>
+      </div>
+
+      <!-- ATS CARD -->
       <div class="ats-card" id="ats-card">
         <div class="ats-header">
           <div>
@@ -217,13 +248,11 @@
 
       <!-- ACTIONS -->
       <div class="actions-row">
-        <button class="download-btn" id="download-btn" onclick="downloadReport()">
-          ↓ Download Report
-        </button>
+        <button class="download-btn" onclick="downloadReport()">↓ Download Full Report</button>
         <button class="reanalyze-btn" onclick="resetForm()">← Analyze Another Resume</button>
       </div>
 
-    </div>
+    </div><!-- /results -->
   </main>
 
   <!-- FOOTER -->
