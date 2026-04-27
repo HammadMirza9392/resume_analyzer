@@ -1,6 +1,8 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, make_response
 from analyzer import analyze_resume
+from report_generator import generate_pdf
 import os
+import traceback
 from datetime import datetime
 
 app = Flask(__name__)
@@ -75,6 +77,22 @@ def analyze():
 
     result = analyze_resume(resume_text, job_description)
     return jsonify(result)
+
+
+@app.route('/download-report', methods=['POST'])
+def download_report():
+    data = request.get_json()
+    if not data:
+        return jsonify({'error': 'No data provided.'}), 400
+    try:
+        pdf_bytes = generate_pdf(data)
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({'error': f'PDF generation failed: {str(e)}'}), 500
+    response = make_response(pdf_bytes)
+    response.headers['Content-Type'] = 'application/pdf'
+    response.headers['Content-Disposition'] = 'attachment; filename=resume_analysis_report.pdf'
+    return response
 
 
 if __name__ == '__main__':
